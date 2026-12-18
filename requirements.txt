@@ -1,0 +1,5 @@
+flask>=3.0
+opencv-python-headless>=4.9
+numpy
+# optional, only if you add models/waste.pt (YOLO weights trained on drain waste):
+# ultralytics

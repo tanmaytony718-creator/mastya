@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NEREUS Urban – Worker</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600;700&family=Barlow:wght@400;500&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&display=swap">
+<style>
+:root{--ink:#14232b;--mute:#5b6b73;--line:#c9d2d6;--bg:#e8edef;--card:#f7f9f9;--teal:#0e5e6f;--ok:#2f7d4f;--warn:#d9480f;
+--head:'Barlow Semi Condensed','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif;
+--body:'Barlow','Noto Sans Devanagari','Noto Sans Kannada',system-ui,sans-serif}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+[hidden]{display:none !important}
+body{font:16px/1.4 var(--body);color:var(--ink);background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+header{background:var(--ink);color:#fff;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+header b{font:700 20px var(--head);letter-spacing:.02em}header small{display:block;color:#9fb4bc;font-size:13px}
+.hdr-r{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+.lang-sw{display:inline-flex;border:1px solid #3c5460;border-radius:6px;overflow:hidden;background:#0e1920}
+.lang-sw button{border:0;background:transparent;color:#b8c8ce;font:600 12px var(--head);padding:3px 8px;cursor:pointer;line-height:1.3}
+.lang-sw button[aria-pressed=true]{background:var(--teal);color:#fff}
+#prog{font:600 14px var(--head);text-align:right}#prog small{color:#9fb4bc;font-weight:500}
+#map{height:38vh;min-height:220px;border-bottom:3px solid var(--ink)}
+nav{display:flex;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:12px 8px;border:0;background:none;font:600 16px var(--head);color:var(--mute);border-bottom:3px solid transparent;cursor:pointer}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--warn)}
+main{flex:1;overflow:auto;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.row b{font:600 17px var(--head);display:block}.row small{color:var(--mute)}.row>div{flex:1}
+.pill{font:600 13px var(--head);padding:3px 10px;border-radius:99px;border:1.5px solid currentColor;white-space:nowrap}
+.pending{color:var(--ink)}.review{color:var(--warn)}.cleaned,.satisfactory{color:var(--ok)}.needs_review{color:var(--warn)}
+h2{font:700 22px var(--head);margin:4px 0 2px}.sub{color:var(--mute);margin:0 0 12px}
+.shots{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shot{position:relative;aspect-ratio:3/4;border:2px dashed var(--line);background:var(--card);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:10px;text-align:center;overflow:hidden;cursor:pointer;font:600 16px var(--head)}
+.shot.on{border:2px solid var(--teal)}
+.shot svg{width:30px;height:30px;color:var(--teal);flex-shrink:0}
+.shot .hint{font:400 12px var(--body);color:var(--mute)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.shot i{position:absolute;left:0;right:0;bottom:0;background:rgba(20,35,43,.88);color:#fff;font:500 12px var(--body);padding:5px;font-style:normal;z-index:2}
+.shot i.bad{background:var(--warn)}
+.shot .retake{position:absolute;top:6px;right:6px;background:rgba(20,35,43,.82);color:#fff;font:600 11px var(--head);padding:3px 7px;border-radius:4px;z-index:2}
+textarea{width:100%;margin:12px 0;padding:10px;border:1.5px solid var(--line);font:inherit;background:#fff;min-height:64px}
+.go{width:100%;padding:16px;border:0;background:var(--ink);color:#fff;font:700 18px var(--head);cursor:pointer}
+.go:disabled{background:var(--line);color:var(--mute);cursor:not-allowed}
+.res{border:2px solid currentColor;padding:14px;margin-top:14px;background:var(--card)}
+.res h3{font:700 20px var(--head);margin:0 0 6px}.res p{margin:4px 0;color:var(--ink)}
+.bar{height:10px;background:var(--line);margin:6px 0 10px}.bar i{display:block;height:100%;background:var(--teal)}
+.hist img{width:56px;height:56px;object-fit:cover}
+.cam-modal{position:fixed;inset:0;z-index:9999;background:#0b1419;color:#fff;display:flex;flex-direction:column;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.cam-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:rgba(20,35,43,.95);border-bottom:1px solid #2b404c}
+.cam-top b{font:700 18px var(--head)}
+.cam-btn-sec{border:1px solid #4c6470;background:rgba(255,255,255,.08);color:#fff;font:600 14px var(--head);padding:8px 12px;border-radius:6px;cursor:pointer}
+.cam-stage{flex:1;position:relative;display:grid;place-items:center;background:#000;overflow:hidden}
+#cam-video{width:100%;height:100%;object-fit:cover}
+.cam-msg{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;background:rgba(11,20,25,.82);font:500 16px var(--body);color:#e6eef1}
+.cam-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;background:rgba(20,35,43,.95);border-top:1px solid #2b404c}
+.cam-snap{flex:1;padding:14px 18px;border:0;border-radius:8px;background:var(--teal);color:#fff;font:700 17px var(--head);cursor:pointer}
+.cam-snap:disabled{background:#344852;color:#8fa3ac;cursor:not-allowed}
+@media(min-width:760px){body{max-width:560px;margin:0 auto;box-shadow:0 0 0 1px var(--line)}.cam-modal{max-width:560px;left:50%;transform:translateX(-50%)}}
+@media(prefers-reduced-motion:no-preference){.shot,.go,.cam-snap{transition:background .15s,border-color .15s}}
+</style>
+</head>
+<body>
+<header>
+  <div><b id="app-title">NEREUS Urban</b><small id="who">MASTYA Marine Systems</small></div>
+  <div class="hdr-r">
+    <div class="lang-sw" id="lang-sw" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="hi" aria-pressed="false">हिन्दी</button>
+      <button type="button" data-lang="kn" aria-pressed="false">ಕನ್ನಡ</button>
+    </div>
+    <div id="prog"></div>
+  </div>
+</header>
+<div id="map" role="application" aria-label="Map of assigned drainage segments"></div>
+<nav role="tablist">
+  <button role="tab" data-t="seg" aria-selected="true">Segments</button>
+  <button role="tab" data-t="ins" aria-selected="false">Inspect</button>
+  <button role="tab" data-t="his" aria-selected="false">History</button>
+</nav>
+<main>
+  <section id="seg"></section>
+  <section id="ins" hidden></section>
+  <section id="his" hidden></section>
+</main>
+
+<div id="cam-modal" class="cam-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cam-title">
+  <div class="cam-top">
+    <b id="cam-title">Camera</b>
+    <button type="button" class="cam-btn-sec" id="cam-close">Cancel</button>
+  </div>
+  <div class="cam-stage">
+    <video id="cam-video" autoplay playsinline muted></video>
+    <div id="cam-msg" class="cam-msg" hidden></div>
+  </div>
+  <div class="cam-bar">
+    <button type="button" class="cam-btn-sec" id="cam-flip">Switch camera</button>
+    <button type="button" class="cam-snap" id="cam-snap" disabled>Capture photo</button>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const COL={pending:'#14232b',review:'#d9480f',cleaned:'#2f7d4f'};
+const GEOFENCE=75;
+
+const I18N={
+ en:{
+  locale:'en-IN',
+  pageTitle:'NEREUS Urban – Worker',
+  appTitle:'NEREUS Urban',
+  orgName:'MASTYA Marine Systems',
+  langLabel:'Language',
+  mapLabel:'Map of assigned drainage segments',
+  cleared:(d,t)=>`${d} of ${t}<small> cleared</small>`,
+  tabs:{seg:'Segments',ins:'Inspect',his:'History'},
+  labels:{pending:'To do',review:'Under review',cleaned:'Cleared',satisfactory:'Satisfactory',needs_review:'Needs review'},
+  yourSegments:'Your segments',
+  nearestFirst:'Nearest first.',
+  allowLocSort:'Allow location to sort by distance.',
+  distAway:d=>`${d} away`,
+  distUnknown:'Distance unknown',
+  unitM:'m',
+  unitKm:'km',
+  noSegTitle:'No segment chosen',
+  noSegSub:'Pick a segment from the list or the map to start an inspection.',
+  insSub:'Take both photos standing at the drain. Each photo records where you are.',
+  beforeLabel:'Before cleaning',
+  afterLabel:'After cleaning',
+  tapCamera:'Tap to open camera',
+  retake:'Retake',
+  findingLoc:'Finding your location…',
+  moveCloser:d=>`${d} from the segment. Move closer.`,
+  locSaved:d=>`Location saved · ${d} from segment`,
+  locBlocked:'Location blocked. Allow location access and retake.',
+  notePlaceholder:'Notes for the supervisor (optional)',
+  sendBtn:'Send for verification',
+  checkingBtn:'Checking photos…',
+  camBefore:'Capture: Before cleaning',
+  camAfter:'Capture: After cleaning',
+  camStart:'Starting camera…',
+  camSnap:'Capture photo',
+  camFlip:'Switch camera',
+  camCancel:'Cancel',
+  camDenied:'Camera access was denied or unavailable. Please allow camera permission and try again.',
+  camUnsupported:'Camera capture is not supported in this browser or requires HTTPS.',
+  resOk:'Cleaning looks satisfactory',
+  resReview:'Sent for supervisor review',
+  wasteRemoved:'Visible waste removed:',
+  wasteInFrame:(b,a)=>`Waste in frame: ${b}% before, ${a}% after.`,
+  flags:{
+   before_outside_segment:'The before photo was taken away from this segment.',
+   after_outside_segment:'The after photo was taken away from this segment.',
+   scene_mismatch:'The two photos do not look like the same spot.',
+   little_waste_before:'Little waste was visible before cleaning.'
+  },
+  engineYolo:'the YOLO waste model',
+  engineOpencv:'an OpenCV estimate (no YOLO weights loaded)',
+  engineNote:e=>`Estimated with ${e}. A supervisor makes the final call.`,
+  couldNotSend:'Could not send',
+  reqFailed:'Request failed',
+  pastInspections:'Past inspections',
+  pctRemoved:p=>`${p}% removed`,
+  noHistory:'Nothing submitted yet. Finish an inspection and it will appear here.'
+ },
+ hi:{
+  locale:'hi-IN',
+  pageTitle:'NEREUS Urban – कर्मचारी',
+  appTitle:'NEREUS Urban',
+  orgName:'मत्स्य मरीन सिस्टम्स',
+  langLabel:'भाषा',
+  mapLabel:'आवंटित नाला खंडों का मानचित्र',
+  cleared:(d,t)=>`${t} में से ${d}<small> साफ़</small>`,
+  tabs:{seg:'खंड',ins:'निरीक्षण',his:'इतिहास'},
+  labels:{pending:'बाकी है',review:'समीक्षा में',cleaned:'साफ़ हो गया',satisfactory:'संतोषजनक',needs_review:'समीक्षा आवश्यक'},
+  yourSegments:'आपके खंड',
+  nearestFirst:'सबसे नज़दीकी पहले।',
+  allowLocSort:'दूरी के अनुसार क्रमबद्ध करने के लिए लोकेशन की अनुमति दें।',
+  distAway:d=>`${d} दूर`,
+  distUnknown:'दूरी अज्ञात',
+  unitM:'मी',
+  unitKm:'किमी',
+  noSegTitle:'कोई खंड नहीं चुना गया',
+  noSegSub:'निरीक्षण शुरू करने के लिए सूची या मानचित्र से कोई खंड चुनें।',
+  insSub:'नाले के पास खड़े होकर दोनों फ़ोटो लें। प्रत्येक फ़ोटो आपकी लोकेशन दर्ज करती है।',
+  beforeLabel:'सफ़ाई से पहले',
+  afterLabel:'सफ़ाई के बाद',
+  tapCamera:'कैमरा खोलने के लिए टैप करें',
+  retake:'दोबारा लें',
+  findingLoc:'आपकी लोकेशन खोजी जा रही है…',
+  moveCloser:d=>`खंड से ${d} दूर। थोड़ा पास जाएँ।`,
+  locSaved:d=>`लोकेशन सहेजी गई · खंड से ${d}`,
+  locBlocked:'लोकेशन ब्लॉक है। लोकेशन की अनुमति दें और फिर से फ़ोटो लें।',
+  notePlaceholder:'पर्यवेक्षक के लिए टिप्पणी (वैकल्पिक)',
+  sendBtn:'सत्यापन के लिए भेजें',
+  checkingBtn:'फ़ोटो की जाँच हो रही है…',
+  camBefore:'फ़ोटो लें: सफ़ाई से पहले',
+  camAfter:'फ़ोटो लें: सफ़ाई के बाद',
+  camStart:'कैमरा शुरू हो रहा है…',
+  camSnap:'फ़ोटो खींचें',
+  camFlip:'कैमरा बदलें',
+  camCancel:'रद्द करें',
+  camDenied:'कैमरा अनुमति अस्वीकृत या अनुपलब्ध है। कृपया कैमरा अनुमति दें और पुनः प्रयास करें।',
+  camUnsupported:'इस ब्राउज़र में कैमरा कैप्चर समर्थित नहीं है या इसके लिए HTTPS आवश्यक है।',
+  resOk:'सफ़ाई संतोषजनक लग रही है',
+  resReview:'पर्यवेक्षक समीक्षा के लिए भेजा गया',
+  wasteRemoved:'हटाया गया दृश्य कचरा:',
+  wasteInFrame:(b,a)=>`फ़्रेम में कचरा: पहले ${b}%, बाद में ${a}%।`,
+  flags:{
+   before_outside_segment:'सफ़ाई से पहले की फ़ोटो इस खंड से दूर ली गई थी।',
+   after_outside_segment:'सफ़ाई के बाद की फ़ोटो इस खंड से दूर ली गई थी।',
+   scene_mismatch:'दोनों फ़ोटो एक ही स्थान की नहीं लग रही हैं।',
+   little_waste_before:'सफ़ाई से पहले बहुत कम कचरा दिखाई दे रहा था।'
+  },
+  engineYolo:'YOLO कचरा मॉडल',
+  engineOpencv:'OpenCV अनुमान (कोई YOLO वेट लोड नहीं है)',
+  engineNote:e=>`${e} से अनुमानित। अंतिम निर्णय पर्यवेक्षक लेते हैं।`,
+  couldNotSend:'भेजा नहीं जा सका',
+  reqFailed:'अनुरोध विफल रहा',
+  pastInspections:'पिछले निरीक्षण',
+  pctRemoved:p=>`${p}% हटाया गया`,
+  noHistory:'अभी तक कुछ जमा नहीं किया गया है। एक निरीक्षण पूरा करें और वह यहाँ दिखाई देगा।'
+ },
+ kn:{
+  locale:'kn-IN',
+  pageTitle:'NEREUS Urban – ಕಾರ್ಯಕರ್ತ',
+  appTitle:'NEREUS Urban',
+  orgName:'ಮತ್ಸ್ಯ ಮೆರೀನ್ ಸಿಸ್ಟಮ್ಸ್',
+  langLabel:'ಭಾಷೆ',
+  mapLabel:'ನಿಯೋಜಿತ ಚರಂಡಿ ವಿಭಾಗಗಳ ನಕ್ಷೆ',
+  cleared:(d,t)=>`${t} ರಲ್ಲಿ ${d}<small> ಸ್ವಚ್ಛಗೊಂಡಿದೆ</small>`,
+  tabs:{seg:'ವಿಭಾಗಗಳು',ins:'ಪರಿಶೀಲನೆ',his:'ಇತಿಹಾಸ'},
+  labels:{pending:'ಬಾಕಿ ಇದೆ',review:'ಪರಿಶೀಲನೆಯಲ್ಲಿದೆ',cleaned:'ಸ್ವಚ್ಛವಾಗಿದೆ',satisfactory:'ತೃಪ್ತಿಕರ',needs_review:'ಪರಿಶೀಲನೆ ಅಗತ್ಯ'},
+  yourSegments:'ನಿಮ್ಮ ವಿಭಾಗಗಳು',
+  nearestFirst:'ಹತ್ತಿರದ್ದು ಮೊದಲು.',
+  allowLocSort:'ದೂರದ ಪ್ರಕಾರ ವಿಂಗಡಿಸಲು ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ.',
+  distAway:d=>`${d} ದೂರದಲ್ಲಿ`,
+  distUnknown:'ದೂರ ತಿಳಿದಿಲ್ಲ',
+  unitM:'ಮೀ',
+  unitKm:'ಕಿ.ಮೀ',
+  noSegTitle:'ಯಾವುದೇ ವಿಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿಲ್ಲ',
+  noSegSub:'ಪರಿಶೀಲನೆ ಪ್ರಾರಂಭಿಸಲು ಪಟ್ಟಿ ಅಥವಾ ನಕ್ಷೆಯಿಂದ ಒಂದು ವಿಭಾಗವನ್ನು ಆಯ್ಕೆ ಮಾಡಿ.',
+  insSub:'ಚರಂಡಿಯ ಬಳಿ ನಿಂತು ಎರಡೂ ಫೋಟೋಗಳನ್ನು ತೆಗೆಯಿರಿ. ಪ್ರತಿಯೊಂದು ಫೋಟೋ ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ದಾಖಲಿಸುತ್ತದೆ.',
+  beforeLabel:'ಸ್ವಚ್ಛಗೊಳಿಸುವ ಮೊದಲು',
+  afterLabel:'ಸ್ವಚ್ಛಗೊಳಿಸಿದ ನಂತರ',
+  tapCamera:'ಕ್ಯಾಮೆರಾ ತೆರೆಯಲು ಟ್ಯಾಪ್ ಮಾಡಿ',
+  retake:'ಮತ್ತೆ ತೆಗೆಯಿರಿ',
+  findingLoc:'ನಿಮ್ಮ ಸ್ಥಳವನ್ನು ಹುಡುಕಲಾಗುತ್ತಿದೆ…',
+  moveCloser:d=>`ವಿಭಾಗದಿಂದ ${d} ದೂರದಲ್ಲಿದೆ. ಹತ್ತಿರ ಬನ್ನಿ.`,
+  locSaved:d=>`ಸ್ಥಳ ಉಳಿಸಲಾಗಿದೆ · ವಿಭಾಗದಿಂದ ${d}`,
+  locBlocked:'ಸ್ಥಳವನ್ನು ನಿರ್ಬಂಧಿಸಲಾಗಿದೆ. ಸ್ಥಳದ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ತೆಗೆಯಿರಿ.',
+  notePlaceholder:'ಮೇಲ್ವಿಚಾರಕರಿಗೆ ಟಿಪ್ಪಣಿ (ಐಚ್ಛಿಕ)',
+  sendBtn:'ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಿ',
+  checkingBtn:'ಫೋಟೋಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ…',
+  camBefore:'ಫೋಟೋ ತೆಗೆಯಿರಿ: ಸ್ವಚ್ಛಗೊಳಿಸುವ ಮೊದಲು',
+  camAfter:'ಫೋಟೋ ತೆಗೆಯಿರಿ: ಸ್ವಚ್ಛಗೊಳಿಸಿದ ನಂತರ',
+  camStart:'ಕ್ಯಾಮೆರಾ ಪ್ರಾರಂಭವಾಗುತ್ತಿದೆ…',
+  camSnap:'ಫೋಟೋ ತೆಗೆಯಿರಿ',
+  camFlip:'ಕ್ಯಾಮೆರಾ ಬದಲಿಸಿ',
+  camCancel:'ರದ್ದುಮಾಡಿ',
+  camDenied:'ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನಿರಾಕರಿಸಲಾಗಿದೆ ಅಥವಾ ಲಭ್ಯವಿಲ್ಲ. ದಯವಿಟ್ಟು ಕ್ಯಾಮೆರಾ ಅನುಮತಿ ನೀಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.',
+  camUnsupported:'ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಕ್ಯಾಮೆರಾ ಕ್ಯಾಪ್ಚರ್ ಬೆಂಬಲಿತವಾಗಿಲ್ಲ ಅಥವಾ HTTPS ಅಗತ್ಯವಿದೆ.',
+  resOk:'ಸ್ವಚ್ಛತೆ ತೃಪ್ತಿಕರವಾಗಿ ಕಾಣುತ್ತಿದೆ',
+  resReview:'ಮೇಲ್ವಿಚಾರಕರ ಪರಿಶೀಲನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ',
+  wasteRemoved:'ತೆಗೆದುಹಾಕಲಾದ ಗೋಚರ ತ್ಯಾಜ್ಯ:',
+  wasteInFrame:(b,a)=>`ಫ್ರೇಮ್‌ನಲ್ಲಿ ತ್ಯಾಜ್ಯ: ಮೊದಲು ${b}%, ನಂತರ ${a}%.`,
+  flags:{
+   before_outside_segment:'ಸ್ವಚ್ಛಗೊಳಿಸುವ ಮೊದಲಿನ ಫೋಟೋವನ್ನು ಈ ವಿಭಾಗದಿಂದ ದೂರದಲ್ಲಿ ತೆಗೆಯಲಾಗಿದೆ.',
+   after_outside_segment:'ಸ್ವಚ್ಛಗೊಳಿಸಿದ ನಂತರದ ಫೋಟೋವನ್ನು ಈ ವಿಭಾಗದಿಂದ ದೂರದಲ್ಲಿ ತೆಗೆಯಲಾಗಿದೆ.',
+   scene_mismatch:'ಎರಡೂ ಫೋಟೋಗಳು ಒಂದೇ ಸ್ಥಳದಂತೆ ಕಾಣುತ್ತಿಲ್ಲ.',
+   little_waste_before:'ಸ್ವಚ್ಛಗೊಳಿಸುವ ಮೊದಲು ಕಡಿಮೆ ತ್ಯಾಜ್ಯ ಕಾಣಿಸುತ್ತಿತ್ತು.'
+  },
+  engineYolo:'YOLO ತ್ಯಾಜ್ಯ ಮಾದರಿ',
+  engineOpencv:'OpenCV ಅಂದಾಜು (YOLO ವೇಟ್‌ಗಳು ಲೋಡ್ ಆಗಿಲ್ಲ)',
+  engineNote:e=>`${e} ಬಳಸಿ ಅಂದಾಜಿಸಲಾಗಿದೆ. ಅಂತಿಮ ನಿರ್ಧಾರವನ್ನು ಮೇಲ್ವಿಚಾರಕರು ತೆಗೆದುಕೊಳ್ಳುತ್ತಾರೆ.`,
+  couldNotSend:'ಕಳುಹಿಸಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ',
+  reqFailed:'ವಿನಂತಿ ವಿಫಲವಾಗಿದೆ',
+  pastInspections:'ಹಿಂದಿನ ಪರಿಶೀಲನೆಗಳು',
+  pctRemoved:p=>`${p}% ತೆಗೆಯಲಾಗಿದೆ`,
+  noHistory:'ಇನ್ನೂ ಏನನ್ನೂ ಸಲ್ಲಿಸಿಲ್ಲ. ಒಂದು ಪರಿಶೀಲನೆಯನ್ನು ಪೂರ್ಣಗೊಳಿಸಿ, ಅದು ಇಲ್ಲಿ ಕಾಣಿಸುತ್ತದೆ.'
+ }
+};
+
+let lang=localStorage.getItem('nereus_lang');
+if(!I18N[lang])lang='en';
+const T=()=>I18N[lang];
+
+let S=[],sel=null,here=null,shots={},map,pins={},me,activeTab='seg',histCache=null,lastOut=null,submitting=false;
+let camStream=null,camTarget=null,camFacing='environment';
+
+const CAM_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
+
+const dist=(a,b,c,d)=>{const r=Math.PI/180;return 6371000*Math.hypot((c-a)*r,(d-b)*r*Math.cos(a*r))};
+const fmt=m=>m<1000?Math.round(m)+' '+T().unitM:(m/1000).toFixed(1)+' '+T().unitKm;
+const api=async(u,o)=>{const r=await fetch(u,o);const j=await r.json();if(!r.ok)throw new Error(j.error||T().reqFailed);return j};
+const readyToSend=()=>!!(shots.before&&shots.before.status==='ok'&&shots.after&&shots.after.status==='ok');
+
+function clearShots(){
+ ['before','after'].forEach(k=>{if(shots[k]&&shots[k].url)URL.revokeObjectURL(shots[k].url)});
+ shots={};
+}
+
+function applyLangChrome(){
+ const t=T();
+ document.documentElement.lang=lang;
+ document.title=t.pageTitle;
+ $('#app-title').textContent=t.appTitle;
+ if(!me)$('#who').textContent=t.orgName;
+ $('#lang-sw').setAttribute('aria-label',t.langLabel);
+ $('#map').setAttribute('aria-label',t.mapLabel);
+ document.querySelectorAll('#lang-sw button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===lang?'true':'false'));
+ document.querySelectorAll('nav button').forEach(b=>b.textContent=t.tabs[b.dataset.t]);
+ if(S.length){
+  const done=S.filter(s=>s.status==='cleaned').length;
+  $('#prog').innerHTML=t.cleared(done,S.length);
+ }
+ $('#cam-close').textContent=t.camCancel;
+ $('#cam-flip').textContent=t.camFlip;
+ $('#cam-snap').textContent=t.camSnap;
+ if(camTarget)$('#cam-title').textContent=camTarget==='before'?t.camBefore:t.camAfter;
+}
+
+function setLang(l){
+ if(!I18N[l]||l===lang)return;
+ lang=l;
+ localStorage.setItem('nereus_lang',l);
+ const noteEl=$('#note');
+ const savedNote=noteEl?noteEl.value:'';
+ applyLangChrome();
+ renderSeg();
+ renderIns(savedNote);
+ if(histCache)renderHistory(histCache);
+}
+
+document.querySelectorAll('#lang-sw button').forEach(b=>b.onclick=()=>setLang(b.dataset.lang));
+
+function tab(t){
+ closeCamera();
+ activeTab=t;
+ document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ ['seg','ins','his'].forEach(id=>$('#'+id).hidden=id!==t);
+ if(t==='his')loadHistory();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+async function load(){
+ me=await api('/api/me');S=await api('/api/segments');
+ $('#who').textContent=me.name+' · '+me.locality;
+ if(!map){map=L.map('map',{zoomControl:false}).setView([S[0].lat,S[0].lng],15);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'}).addTo(map);
+  map.fitBounds(S.map(s=>[s.lat,s.lng]),{padding:[30,30]});locate()}
+ S.forEach(s=>{pins[s.id]&&pins[s.id].remove();
+  pins[s.id]=L.circleMarker([s.lat,s.lng],{radius:11,color:'#fff',weight:2,fillColor:COL[s.status],fillOpacity:1}).addTo(map).on('click',()=>pick(s.id))});
+ applyLangChrome();
+ renderSeg();
+ renderIns()}
+
+function locate(){if(!navigator.geolocation)return;
+ navigator.geolocation.watchPosition(p=>{here={lat:p.coords.latitude,lng:p.coords.longitude};
+  if(!here.m)here.m=L.circleMarker([here.lat,here.lng],{radius:7,color:'#fff',weight:2,fillColor:'#0e5e6f',fillOpacity:1}).addTo(map);
+  here.m.setLatLng([here.lat,here.lng]);renderSeg()},()=>{},{enableHighAccuracy:true})}
+
+function renderSeg(){
+ const t=T();
+ const list=[...S].sort((a,b)=>here?dist(here.lat,here.lng,a.lat,a.lng)-dist(here.lat,here.lng,b.lat,b.lng):a.id-b.id);
+ $('#seg').innerHTML=`<h2>${t.yourSegments}</h2><p class="sub">${here?t.nearestFirst:t.allowLocSort}</p>`+
+ list.map(s=>`<button type="button" class="row" data-id="${s.id}"><div><b>${s.name}</b><small>${here?t.distAway(fmt(dist(here.lat,here.lng,s.lat,s.lng))):t.distUnknown}</small></div><span class="pill ${s.status}">${t.labels[s.status]}</span></button>`).join('');
+ document.querySelectorAll('#seg .row').forEach(r=>r.onclick=()=>pick(+r.dataset.id))}
+
+function pick(id){
+ closeCamera();
+ sel=S.find(s=>s.id===id);
+ clearShots();
+ lastOut=null;
+ map.flyTo([sel.lat,sel.lng],18);
+ renderIns();
+ tab('ins');
+}
+
+function shotMarkup(k){
+ const t=T(),s=shots[k],lbl=k==='before'?t.beforeLabel:t.afterLabel;
+ if(!s){
+  return `${CAM_SVG}<span>${lbl}</span><span class="hint">${t.tapCamera}</span>`;
+ }
+ let msg='',bad=false;
+ if(s.status==='finding'){msg=t.findingLoc}
+ else if(s.status==='err'){msg=t.locBlocked;bad=true}
+ else if(s.status==='ok'){
+  msg=s.far?t.moveCloser(fmt(s.dist)):t.locSaved(fmt(s.dist));
+  bad=s.far;
+ }
+ return `<img src="${s.url}" alt="${lbl}"><span class="retake">${t.retake}</span><i class="${bad?'bad':''}">${msg}</i>`;
+}
+
+function renderOut(){
+ const out=$('#out');
+ if(!out)return;
+ if(!lastOut){out.innerHTML='';return}
+ const t=T();
+ if(lastOut.err){
+  out.innerHTML=`<div class="res needs_review"><h3>${t.couldNotSend}</h3><p>${lastOut.err}</p></div>`;
+  return;
+ }
+ const r=lastOut.data,pct=Math.round(r.removal*100),ok=r.verdict==='satisfactory';
+ const eng=r.engine==='yolo'?t.engineYolo:t.engineOpencv;
+ out.innerHTML=`<div class="res ${r.verdict}"><h3>${ok?t.resOk:t.resReview}</h3>
+  <p>${t.wasteRemoved} <b>${pct}%</b></p><div class="bar"><i style="width:${pct}%"></i></div>
+  <p>${t.wasteInFrame(Math.round(r.before_cov*100),Math.round(r.after_cov*100))}</p>
+  ${r.flags.map(f=>`<p>${t.flags[f]||f}</p>`).join('')}
+  <p style="color:var(--mute);font-size:13px">${t.engineNote(eng)}</p></div>`;
+}
+
+function renderIns(savedNote=''){
+ const el=$('#ins'),t=T();
+ if(!sel){el.innerHTML=`<h2>${t.noSegTitle}</h2><p class="sub">${t.noSegSub}</p>`;return}
+ const showBtn=!(lastOut&&!lastOut.err);
+ el.innerHTML=`<h2>${sel.name}</h2><p class="sub">${t.insSub}</p>
+ <div class="shots">${['before','after'].map(k=>`<button type="button" class="shot${shots[k]?' on':''}" id="s-${k}" data-k="${k}">${shotMarkup(k)}</button>`).join('')}</div>
+ <textarea id="note" placeholder="${t.notePlaceholder}"></textarea>
+ ${showBtn?`<button type="button" class="go" id="send" ${!readyToSend()||submitting?'disabled':''}>${submitting?t.checkingBtn:t.sendBtn}</button>`:''}
+ <div id="out"></div>`;
+ if(savedNote)$('#note').value=savedNote;
+ el.querySelectorAll('.shot').forEach(b=>b.onclick=()=>openCamera(b.dataset.k));
+ if($('#send'))$('#send').onclick=submit;
+ renderOut();
+}
+
+function stopStream(){
+ if(camStream){camStream.getTracks().forEach(tr=>tr.stop());camStream=null}
+ const v=$('#cam-video');if(v)v.srcObject=null;
+}
+
+function closeCamera(){
+ stopStream();
+ camTarget=null;
+ $('#cam-modal').hidden=true;
+ $('#cam-msg').hidden=true;
+ $('#cam-snap').disabled=true;
+}
+
+async function startStream(mode){
+ const t=T(),msg=$('#cam-msg'),snap=$('#cam-snap'),v=$('#cam-video');
+ stopStream();
+ snap.disabled=true;
+ msg.textContent=t.camStart;
+ msg.hidden=false;
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  msg.textContent=t.camUnsupported;
+  return;
+ }
+ try{
+  let stream;
+  try{
+   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:mode}},audio:false});
+  }catch(e){
+   if(e&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){
+    stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+   }else{throw e}
+  }
+  if(!camTarget){stream.getTracks().forEach(tr=>tr.stop());return}
+  camStream=stream;
+  v.srcObject=stream;
+  await v.play();
+  msg.hidden=true;
+  snap.disabled=false;
+ }catch(_){
+  msg.textContent=t.camDenied;
+  msg.hidden=false;
+  snap.disabled=true;
+ }
+}
+
+function openCamera(k){
+ const t=T();
+ camTarget=k;
+ camFacing='environment';
+ $('#cam-title').textContent=k==='before'?t.camBefore:t.camAfter;
+ $('#cam-close').textContent=t.camCancel;
+ $('#cam-flip').textContent=t.camFlip;
+ $('#cam-snap').textContent=t.camSnap;
+ $('#cam-modal').hidden=false;
+ startStream(camFacing);
+}
+
+function flipCamera(){
+ if(!camTarget)return;
+ camFacing=camFacing==='environment'?'user':'environment';
+ startStream(camFacing);
+}
+
+function takePhoto(){
+ const v=$('#cam-video'),k=camTarget;
+ if(!k||!v.videoWidth||!v.videoHeight)return;
+ const c=document.createElement('canvas');
+ c.width=v.videoWidth;c.height=v.videoHeight;
+ c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+ c.toBlob(blob=>{
+  if(!blob)return;
+  const file=typeof File==='function'?new File([blob],k+'.jpg',{type:'image/jpeg'}):blob;
+  closeCamera();
+  processPhoto(k,file);
+ },'image/jpeg',0.9);
+}
+
+function updateShotBox(k){
+ const box=$('#s-'+k);if(!box)return;
+ box.classList.toggle('on',!!shots[k]);
+ box.innerHTML=shotMarkup(k);
+ const b=$('#send');if(b)b.disabled=!readyToSend()||submitting;
+}
+
+function processPhoto(k,file){
+ if(shots[k]&&shots[k].url)URL.revokeObjectURL(shots[k].url);
+ shots[k]={f:file,url:URL.createObjectURL(file),status:'finding'};
+ lastOut=null;
+ renderOut();
+ updateShotBox(k);
+ navigator.geolocation.getCurrentPosition(p=>{
+  if(!shots[k]||shots[k].f!==file)return;
+  const d=dist(p.coords.latitude,p.coords.longitude,sel.lat,sel.lng);
+  shots[k].lat=p.coords.latitude;
+  shots[k].lng=p.coords.longitude;
+  shots[k].dist=d;
+  shots[k].far=d>GEOFENCE;
+  shots[k].status='ok';
+  updateShotBox(k);
+ },()=>{
+  if(!shots[k]||shots[k].f!==file)return;
+  shots[k].status='err';
+  delete shots[k].f;
+  updateShotBox(k);
+ },{enableHighAccuracy:true,timeout:15000});
+}
+
+$('#cam-close').onclick=closeCamera;
+$('#cam-flip').onclick=flipCamera;
+$('#cam-snap').onclick=takePhoto;
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#cam-modal').hidden)closeCamera()});
+
+async function submit(){
+ if(!readyToSend()||submitting)return;
+ submitting=true;
+ const t=T(),b=$('#send');
+ b.disabled=true;b.textContent=t.checkingBtn;
+ const fd=new FormData();
+ fd.append('before',shots.before.f,'before.jpg');
+ fd.append('after',shots.after.f,'after.jpg');
+ ['before','after'].forEach(k=>{fd.append(k+'_lat',shots[k].lat);fd.append(k+'_lng',shots[k].lng)});
+ fd.append('note',$('#note').value);
+ try{
+  const r=await api('/api/segments/'+sel.id+'/submit',{method:'POST',body:fd});
+  lastOut={data:r};
+  submitting=false;
+  clearShots();
+  await load();
+ }catch(e){
+  submitting=false;
+  lastOut={err:e.message};
+  renderOut();
+  if($('#send')){
+   $('#send').disabled=!readyToSend();
+   $('#send').textContent=T().sendBtn;
+  }
+ }
+}
+
+function renderHistory(h){
+ const t=T();
+ $('#his').innerHTML=`<h2>${t.pastInspections}</h2>`+(h.length?h.map(j=>`<div class="row hist"><img src="/static/uploads/${j.after_img}" alt=""><div><b>${j.segment}</b><small>${new Date(j.created_at+'Z').toLocaleString(t.locale)} · ${t.pctRemoved(Math.round(j.removal*100))}</small></div><span class="pill ${j.verdict}">${t.labels[j.verdict]}</span></div>`).join(''):`<p class="sub">${t.noHistory}</p>`);
+}
+
+async function loadHistory(){
+ const h=await api('/api/history');
+ histCache=h;
+ renderHistory(h);
+}
+
+applyLangChrome();
+load();
+</script>
+</body>
+</html>
